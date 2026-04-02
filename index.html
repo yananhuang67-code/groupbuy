@@ -40,6 +40,7 @@
     .btn{padding:8px 14px;font-size:13px;font-weight:600;border:0.5px solid var(--border);border-radius:var(--rs);background:var(--surface);color:var(--text);cursor:pointer;font-family:inherit;white-space:nowrap;transition:all .15s}
     .btn:active{transform:scale(.97)}
     .btn-primary{background:var(--green);color:#fff;border-color:var(--green-dark)}
+    .btn-danger{background:var(--red-light);color:#993C1D;border-color:#F5C4B3}
     .btn-sm{padding:4px 9px;font-size:11px;font-weight:600;border-radius:6px;border:0.5px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-family:inherit;white-space:nowrap}
     .btn-close{background:var(--red-light);color:#993C1D;border-color:#F5C4B3}
     .btn-reopen{background:var(--green-light);color:var(--green-dark);border-color:#9FE1CB}
@@ -83,6 +84,8 @@
     .pbuyer-row{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;font-size:13px;border-bottom:0.5px solid var(--border)}
     .pbuyer-row:last-child{border-bottom:none}
     .import-hint{background:var(--green-light);border-radius:var(--rs);padding:10px 13px;font-size:13px;color:var(--green-dark);margin-bottom:12px;line-height:1.5}
+    .format-box{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--rs);padding:10px 13px;margin-bottom:12px;font-size:12px;color:var(--muted);line-height:1.8}
+    .format-box code{background:var(--bg);padding:2px 6px;border-radius:4px;font-size:11px;color:var(--text)}
     .form-group{margin-bottom:12px}
     .form-label{font-size:12px;color:var(--muted);margin-bottom:4px;display:block}
     textarea,input[type=text],input[type=number]{width:100%;padding:10px 12px;border:0.5px solid var(--border);border-radius:var(--rs);background:var(--surface);color:var(--text);font-size:14px;font-family:inherit;-webkit-appearance:none}
@@ -91,6 +94,8 @@
     .parse-row{display:flex;justify-content:space-between;padding:9px 14px;font-size:13px;border-bottom:0.5px solid var(--border)}
     .parse-row:last-of-type{border-bottom:none}
     .export-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+    .delete-section{background:var(--red-light);border-radius:var(--rs);padding:12px 14px;margin-bottom:12px}
+    .delete-section-title{font-size:13px;font-weight:600;color:#993C1D;margin-bottom:8px}
     .drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;opacity:0;pointer-events:none;transition:opacity .25s}
     .drawer-overlay.open{opacity:1;pointer-events:all}
     .drawer{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-radius:20px 20px 0 0;z-index:201;padding:0 16px calc(16px + var(--safe-b));transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1);max-height:92vh;overflow-y:auto}
@@ -115,6 +120,7 @@
   </header>
   <div class="content">
 
+    <!-- 顧客明細 -->
     <div class="page active" id="page-customers">
       <div class="stats-row">
         <div class="sc"><div class="sc-label">進行中訂單</div><div class="sc-val" id="s-active">0</div></div>
@@ -141,6 +147,7 @@
       <div id="customer-list"></div>
     </div>
 
+    <!-- 品項叫貨 -->
     <div class="page" id="page-products">
       <div class="stats-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="sc"><div class="sc-label">商品種類</div><div class="sc-val" id="p-kinds">0</div></div>
@@ -152,27 +159,51 @@
         <select class="sel" id="p-round" onchange="renderProducts()"><option value="">全部團次</option></select>
       </div>
       <div class="export-row">
-        <button class="btn" onclick="exportOrder()">📥 匯出叫貨單</button>
-        <button class="btn" onclick="exportAllOrders()">📥 匯出完整訂單</button>
+        <button class="btn" onclick="exportOrder()">📥 叫貨單</button>
+        <button class="btn" onclick="exportActiveOrders()">📥 進行中訂單</button>
+        <button class="btn" onclick="exportAllOrders()">📥 完整訂單</button>
+      </div>
+      <div class="delete-section">
+        <div class="delete-section-title">🗑 刪除已結案訂單</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <select class="sel" id="del-round" style="flex:1">
+            <option value="">選擇要刪除的團次</option>
+          </select>
+          <button class="btn btn-danger" onclick="deleteClosedByRound()">永久刪除</button>
+        </div>
+        <div style="font-size:11px;color:#993C1D;margin-top:6px">只會刪除該團次中「已結案」的訂單，進行中的不受影響</div>
       </div>
       <div id="product-list"></div>
     </div>
 
+    <!-- Line 匯入 -->
     <div class="page" id="page-import">
       <div class="import-hint">📱 將 Line 團購訊息貼上，自動解析姓名、商品與數量</div>
+      <div class="format-box">
+        <div style="margin-bottom:4px;font-weight:600;color:var(--text)">支援兩種格式：</div>
+        格式一：<code>小美：草莓蛋糕 x2，芋頭麵包 x1</code><br>
+        格式二：<code>柯月卿</code> 姓名獨立一行，下方接商品<br>
+        <code>帝王芭樂10斤+2</code><br>
+        <code>銀輝香瓜+1</code>
+      </div>
       <div class="form-group">
         <label class="form-label">Line 訊息內容</label>
-        <textarea id="line-text" placeholder="小美：草莓蛋糕 x2，芋頭麵包 x1
-阿豪：巧克力蛋糕 x3"></textarea>
+        <textarea id="line-text" placeholder="格式一：
+小美：草莓蛋糕 x2，芋頭麵包 x1
+
+格式二：
+柯月卿
+帝王芭樂10斤+2
+銀輝香瓜+1"></textarea>
       </div>
       <div class="form-grid" style="margin-bottom:12px">
         <div>
           <label class="form-label">商品單價（商品:價格，逗號分隔）</label>
-          <input type="text" id="line-prices" placeholder="草莓蛋糕:180,巧克力蛋糕:160">
+          <input type="text" id="line-prices" placeholder="帝王芭樂10斤:500,銀輝香瓜:200">
         </div>
         <div>
           <label class="form-label">團次名稱</label>
-          <input type="text" id="line-round" placeholder="2025/01 蛋糕團">
+          <input type="text" id="line-round" placeholder="2025/04 水果團">
         </div>
       </div>
       <button class="btn btn-primary" style="width:100%;padding:13px" onclick="parseLine()">解析訊息</button>
@@ -199,7 +230,7 @@
     <div class="form-group"><label class="form-label">數量</label><input type="number" id="f-qty" value="1" min="1" inputmode="numeric"></div>
     <div class="form-group"><label class="form-label">單價（元）</label><input type="number" id="f-price" placeholder="0" inputmode="numeric"></div>
     <div class="form-group"><label class="form-label">付款狀態</label><select id="f-status" class="form-sel"><option>未付款</option><option>已付款</option><option>部分付款</option></select></div>
-    <div class="form-group"><label class="form-label">團次</label><input type="text" id="f-round" placeholder="2025/01 蛋糕團"></div>
+    <div class="form-group"><label class="form-label">團次</label><input type="text" id="f-round" placeholder="2025/04 水果團"></div>
     <div class="form-group span2"><label class="form-label">備註</label><input type="text" id="f-note" placeholder="選填"></div>
   </div>
   <div class="drawer-footer">
@@ -223,13 +254,38 @@ let orders=JSON.parse(localStorage.getItem('gbo')||'null')||[
 ];
 let openCustomer=null,editId=null;
 function save(){localStorage.setItem('gbo',JSON.stringify(orders));}
-function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000);}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200);}
 function getRounds(){return[...new Set(orders.map(o=>o.round))];}
-function updateRoundSelects(){const rounds=getRounds();['c-round','p-round'].forEach(id=>{const el=document.getElementById(id);const val=el.value;el.innerHTML='<option value="">全部團次</option>'+rounds.map(r=>`<option value="${r}">${r}</option>`).join('');if(val)el.value=val;});}
+
+function updateRoundSelects(){
+  const rounds=getRounds();
+  ['c-round','p-round','del-round'].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;
+    const val=el.value;
+    const placeholder=id==='del-round'?'<option value="">選擇要刪除的團次</option>':'<option value="">全部團次</option>';
+    el.innerHTML=placeholder+rounds.map(r=>`<option value="${r}">${r}</option>`).join('');
+    if(val)el.value=val;
+  });
+}
+
 function bc(s){return s==='已付款'?'bp':s==='未付款'?'bu':'bpa';}
 function initials(n){return n.slice(0,2);}
-function switchPage(page,el){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));document.getElementById('page-'+page).classList.add('active');el.classList.add('active');document.getElementById('add-btn').style.display=page==='customers'?'flex':'none';if(page==='products')renderProducts();}
-function toggleClose(id,e){e.stopPropagation();const o=orders.find(x=>x.id===id);if(o){o.closed=!o.closed;save();renderCustomers();toast(o.closed?'已結案':'已重啟');}}
+
+function switchPage(page,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  el.classList.add('active');
+  document.getElementById('add-btn').style.display=page==='customers'?'flex':'none';
+  if(page==='products')renderProducts();
+}
+
+function toggleClose(id,e){
+  e.stopPropagation();
+  const o=orders.find(x=>x.id===id);
+  if(o){o.closed=!o.closed;save();renderCustomers();toast(o.closed?'已結案':'已重啟');}
+}
+
 function renderCustomers(){
   updateRoundSelects();
   const search=document.getElementById('c-search').value.toLowerCase();
@@ -323,7 +379,9 @@ function renderCustomers(){
     </div>`;
   }).join('');
 }
+
 function toggleCustomer(name){openCustomer=openCustomer===name?null:name;renderCustomers();}
+
 function renderProducts(){
   updateRoundSelects();
   const round=document.getElementById('p-round').value;
@@ -358,17 +416,153 @@ function renderProducts(){
       </div>
     </div>`).join('');
 }
-function openDrawer(id=null){editId=id;document.getElementById('drawer-title').textContent=id?'編輯訂單':'新增訂單';const o=id?orders.find(x=>x.id===id):{};['name','phone','product','round','note'].forEach(f=>document.getElementById('f-'+f).value=o[f]||'');document.getElementById('f-qty').value=o.qty||1;document.getElementById('f-price').value=o.price||'';document.getElementById('f-status').value=o.status||'未付款';document.getElementById('overlay').classList.add('open');document.getElementById('drawer').classList.add('open');}
-function closeDrawer(){document.getElementById('overlay').classList.remove('open');document.getElementById('drawer').classList.remove('open');editId=null;}
-function saveOrder(){const name=document.getElementById('f-name').value.trim();const product=document.getElementById('f-product').value.trim();if(!name||!product){toast('請填寫姓名和商品');return;}const o={name,product,phone:document.getElementById('f-phone').value,qty:parseInt(document.getElementById('f-qty').value)||1,price:parseInt(document.getElementById('f-price').value)||0,status:document.getElementById('f-status').value,round:document.getElementById('f-round').value||'未分類',note:document.getElementById('f-note').value,closed:false};if(editId){Object.assign(orders.find(x=>x.id===editId),o);}else{o.id=Date.now();orders.push(o);}save();closeDrawer();renderCustomers();toast(editId?'已更新':'已新增');}
-function parseLine(){const text=document.getElementById('line-text').value;const pricesRaw=document.getElementById('line-prices').value;const round=document.getElementById('line-round').value||'未分類';const priceMap={};pricesRaw.split(',').forEach(p=>{const[k,v]=p.split(':');if(k&&v)priceMap[k.trim()]=parseInt(v)||0;});const parsed=[];text.split('\n').filter(l=>l.trim()).forEach(line=>{const colon=line.indexOf('：');if(colon<0)return;const name=line.slice(0,colon).trim();line.slice(colon+1).split(/[,，]/).forEach(item=>{const m=item.trim().match(/(.+?)\s*[xX×]\s*(\d+)/);if(m)parsed.push({name,product:m[1].trim(),qty:parseInt(m[2]),price:priceMap[m[1].trim()]||0,round});});});const res=document.getElementById('parse-result');if(!parsed.length){res.innerHTML='<div style="color:var(--red);font-size:13px;padding:10px 0">無法解析，請確認格式：姓名：商品 x數量</div>';return;}window._pd=parsed;res.innerHTML=`<div class="parse-card">${parsed.map(p=>`<div class="parse-row"><span style="color:var(--text)">${p.name} · ${p.product} ×${p.qty}</span><span style="color:var(--green);font-weight:700">$${p.qty*p.price}</span></div>`).join('')}</div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1" onclick="document.getElementById('parse-result').innerHTML=''">取消</button><button class="btn btn-primary" style="flex:2;padding:12px" onclick="confirmImport()">確認匯入 ${parsed.length} 筆</button></div>`;}
-function confirmImport(){(window._pd||[]).forEach(p=>{orders.push({...p,id:Date.now()+Math.random(),phone:'',status:'未付款',note:'',closed:false});});save();document.getElementById('parse-result').innerHTML='<div style="color:var(--green);font-size:14px;font-weight:700;padding:12px 0">✓ 匯入成功</div>';document.getElementById('line-text').value='';toast('匯入成功！');renderCustomers();}
-function dl(rows,filename){const csv='\uFEFF'+rows.map(r=>r.join(',')).join('\n');const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download=filename;a.click();}
-function exportOrder(){const round=document.getElementById('p-round').value;const active=orders.filter(o=>!o.closed&&(!round||o.round===round));const pm={};active.forEach(o=>{pm[o.product]=(pm[o.product]||0)+o.qty;});dl([['商品','需叫貨數量（件）'],...Object.entries(pm)],'叫貨單.csv');toast('已匯出叫貨單');}
-function exportAllOrders(){const rows=[['姓名','電話','商品','數量','單價','金額','付款狀態','團次','備註','狀態'],...orders.map(o=>[o.name,o.phone,o.product,o.qty,o.price,o.qty*o.price,o.status,o.round,o.note,o.closed?'已結案':'進行中'])];dl(rows,'完整訂單.csv');toast('已匯出完整訂單');}
+
+function deleteClosedByRound(){
+  const round=document.getElementById('del-round').value;
+  if(!round){toast('請先選擇團次');return;}
+  const toDelete=orders.filter(o=>o.round===round&&o.closed);
+  if(!toDelete.length){toast('該團次沒有已結案的訂單');return;}
+  if(!confirm(`確定要永久刪除「${round}」中 ${toDelete.length} 筆已結案訂單？此操作無法復原。`))return;
+  orders=orders.filter(o=>!(o.round===round&&o.closed));
+  save();renderProducts();renderCustomers();
+  toast(`已刪除 ${toDelete.length} 筆結案訂單`);
+}
+
+function openDrawer(id=null){
+  editId=id;
+  document.getElementById('drawer-title').textContent=id?'編輯訂單':'新增訂單';
+  const o=id?orders.find(x=>x.id===id):{};
+  ['name','phone','product','round','note'].forEach(f=>document.getElementById('f-'+f).value=o[f]||'');
+  document.getElementById('f-qty').value=o.qty||1;
+  document.getElementById('f-price').value=o.price||'';
+  document.getElementById('f-status').value=o.status||'未付款';
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('drawer').classList.add('open');
+}
+function closeDrawer(){
+  document.getElementById('overlay').classList.remove('open');
+  document.getElementById('drawer').classList.remove('open');
+  editId=null;
+}
+function saveOrder(){
+  const name=document.getElementById('f-name').value.trim();
+  const product=document.getElementById('f-product').value.trim();
+  if(!name||!product){toast('請填寫姓名和商品');return;}
+  const o={name,product,phone:document.getElementById('f-phone').value,qty:parseInt(document.getElementById('f-qty').value)||1,price:parseInt(document.getElementById('f-price').value)||0,status:document.getElementById('f-status').value,round:document.getElementById('f-round').value||'未分類',note:document.getElementById('f-note').value,closed:false};
+  if(editId){Object.assign(orders.find(x=>x.id===editId),o);}
+  else{o.id=Date.now();orders.push(o);}
+  save();closeDrawer();renderCustomers();toast(editId?'已更新':'已新增');
+}
+
+// ── Line 解析（支援兩種格式）─────────────────────────────
+function parseLine(){
+  const text=document.getElementById('line-text').value.trim();
+  const pricesRaw=document.getElementById('line-prices').value;
+  const round=document.getElementById('line-round').value||'未分類';
+  const priceMap={};
+  pricesRaw.split(',').forEach(p=>{const[k,v]=p.split(':');if(k&&v)priceMap[k.trim()]=parseInt(v)||0;});
+
+  const parsed=[];
+  const lines=text.split('\n').map(l=>l.trim()).filter(l=>l);
+
+  // 判斷是否為商品行（含數字且含 + 或 x 或 X 或 ×）
+  function isProductLine(line){
+    return /[+xX×]\s*\d+/.test(line)||/\d+\s*[+xX×]/.test(line);
+  }
+
+  // 判斷是否為姓名行（純中文或短字串，不含商品特徵）
+  function isNameLine(line){
+    return !isProductLine(line)&&line.length<=10&&!/：/.test(line);
+  }
+
+  let i=0;
+  while(i<lines.length){
+    const line=lines[i];
+
+    // 格式一：姓名：商品 x數量，商品 x數量
+    if(line.includes('：')){
+      const colon=line.indexOf('：');
+      const name=line.slice(0,colon).trim();
+      line.slice(colon+1).split(/[,，]/).forEach(item=>{
+        const m=item.trim().match(/(.+?)\s*[xX×]\s*(\d+)/);
+        if(m)parsed.push({name,product:m[1].trim(),qty:parseInt(m[2]),price:priceMap[m[1].trim()]||0,round});
+      });
+      i++;
+      continue;
+    }
+
+    // 格式二：姓名獨立一行，下面接商品+數量
+    if(isNameLine(line)&&i+1<lines.length&&isProductLine(lines[i+1])){
+      const name=line;
+      i++;
+      while(i<lines.length&&isProductLine(lines[i])){
+        const pline=lines[i];
+        // 支援「商品名稱+數量」或「商品名稱 x數量」
+        let m=pline.match(/^(.+?)[+＋]\s*(\d+)$/);
+        if(!m)m=pline.match(/^(.+?)\s*[xX×]\s*(\d+)$/);
+        if(m){
+          const product=m[1].trim();
+          const qty=parseInt(m[2]);
+          parsed.push({name,product,qty,price:priceMap[product]||0,round});
+        }
+        i++;
+      }
+      continue;
+    }
+
+    i++;
+  }
+
+  const res=document.getElementById('parse-result');
+  if(!parsed.length){
+    res.innerHTML='<div style="color:var(--red);font-size:13px;padding:10px 0">無法解析，請確認格式是否正確</div>';
+    return;
+  }
+  window._pd=parsed;
+  res.innerHTML=`
+    <div class="parse-card">
+      ${parsed.map(p=>`<div class="parse-row"><span style="color:var(--text)">${p.name} · ${p.product} ×${p.qty}</span><span style="color:var(--green);font-weight:700">${p.price?'$'+(p.qty*p.price):'-'}</span></div>`).join('')}
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn" style="flex:1" onclick="document.getElementById('parse-result').innerHTML=''">取消</button>
+      <button class="btn btn-primary" style="flex:2;padding:12px" onclick="confirmImport()">確認匯入 ${parsed.length} 筆</button>
+    </div>`;
+}
+
+function confirmImport(){
+  (window._pd||[]).forEach(p=>{orders.push({...p,id:Date.now()+Math.random(),phone:'',status:'未付款',note:'',closed:false});});
+  save();
+  document.getElementById('parse-result').innerHTML='<div style="color:var(--green);font-size:14px;font-weight:700;padding:12px 0">✓ 匯入成功</div>';
+  document.getElementById('line-text').value='';
+  toast('匯入成功！');renderCustomers();
+}
+
+function dl(rows,filename){
+  const csv='\uFEFF'+rows.map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download=filename;a.click();
+}
+function exportOrder(){
+  const round=document.getElementById('p-round').value;
+  const active=orders.filter(o=>!o.closed&&(!round||o.round===round));
+  const pm={};active.forEach(o=>{pm[o.product]=(pm[o.product]||0)+o.qty;});
+  dl([['商品','需叫貨數量（件）'],...Object.entries(pm)],'叫貨單.csv');
+  toast('已匯出叫貨單');
+}
+function exportActiveOrders(){
+  const rows=[['姓名','電話','商品','數量','單價','金額','付款狀態','團次','備註'],
+    ...orders.filter(o=>!o.closed).map(o=>[o.name,o.phone,o.product,o.qty,o.price,o.qty*o.price,o.status,o.round,o.note])];
+  dl(rows,'進行中訂單.csv');toast('已匯出進行中訂單');
+}
+function exportAllOrders(){
+  const rows=[['姓名','電話','商品','數量','單價','金額','付款狀態','團次','備註','狀態'],
+    ...orders.map(o=>[o.name,o.phone,o.product,o.qty,o.price,o.qty*o.price,o.status,o.round,o.note,o.closed?'已結案':'進行中'])];
+  dl(rows,'完整訂單.csv');toast('已匯出完整訂單');
+}
+
 renderCustomers();
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
 </html>
-
